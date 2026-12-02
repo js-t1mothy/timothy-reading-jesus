@@ -1,1 +1,87 @@
-
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>말씀으로, 함께</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ef;color:#35483b;font-family:sans-serif;line-height:1.7}
+main{max-width:680px;margin:auto;padding:20px}
+header{text-align:center;padding:45px 15px;background:linear-gradient(145deg,#e5eadc,#f5efe2);border-radius:24px}
+h1{font-family:serif;font-size:36px;font-weight:500;margin:20px 0 5px}
+small{color:#78846d}
+section{background:white;border:1px solid #e6e8df;border-radius:20px;padding:24px;margin-top:20px}
+h2{font-size:22px}
+.caption{font-size:12px;letter-spacing:2px;color:#78846d}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#61785e;color:white;font-size:16px;margin-top:10px}
+input,textarea{width:100%;padding:13px;margin:6px 0;border:1px solid #dce1d7;border-radius:10px;font:inherit;background:#fafbf8}
+textarea{min-height:120px}
+footer{text-align:center;padding:35px;font-size:12px;color:#78846d}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>전성교회 디모데공동체</small>
+<h1>말씀으로, 함께</h1>
+<div style="letter-spacing:3px">READING JESUS 2027</div>
+<div style="font-size:32px;margin:20px">🌿</div>
+<p>말씀으로 배우고,<br>삶으로 살아내는 제자공동체</p>
+</header>
+<section>
+<div class="caption">TODAY'S BIBLE READING</div>
+<h2>오늘의 말씀</h2>
+<input type="date" id="date" min="2027-01-01" max="2027-12-31">
+<h2 id="reading"></h2>
+<button onclick="alert('성경 본문 연결 준비 중')">오늘의 성경 읽기</button>
+<button style="background:#edf0e8;color:#35483b" onclick="alert('영상 연결 준비 중')">리딩지저스 영상 보기</button>
+<p><label><input type="checkbox" id="done" style="width:auto"> 오늘의 통독을 완료했어요!</label></p>
+</section>
+<section>
+<div class="caption">OUR DEVOTIONAL JOURNEY</div>
+<h2>말씀으로 만나는 우리</h2>
+<p>오늘 마음에 남은 말씀을 함께 나누어 주세요.</p>
+<input placeholder="이름 또는 별명">
+<input placeholder="목장명 (선택)">
+<textarea placeholder="오늘의 말씀, 나의 묵상..."></textarea>
+<button onclick="alert('묵상 게시판 연결 준비 중')">묵상 나누기</button>
+<small>현재 시범 제작 중입니다.</small>
+</section>
+<section>
+<div class="caption">BIBLE READING PLAN</div>
+<h2>2027년 통독 여정</h2>
+<p>01. 창세기 ~ 에스더<br>1월 1일 ~ 4월 15일</p>
+<p>02. 욥기 ~ 말라기<br>4월 16일 ~ 8월 5일</p>
+<p>03. 마태복음 ~ 요한계시록<br>8월 6일 ~ 11월 11일</p>
+<p>04. 시편 150편<br>11월 12일 ~ 12월 31일</p>
+<small>매주 주일은 휴식 및 통독 보충의 날입니다.</small>
+</section>
+<footer>전성교회 디모데공동체<br>READING JESUS 2027</footer>
+</main>
+<script>
+const readings={
+'2027-01-01':'창세기 1–4장',
+'2027-01-02':'창세기 5–8장',
+'2027-01-04':'창세기 9–12장',
+'2027-01-05':'창세기 13–16장',
+'2027-01-06':'창세기 17–20장',
+'2027-01-07':'창세기 21–24장',
+'2027-01-08':'창세기 25–28장',
+'2027-01-09':'창세기 29–32장'
+};
+const date=document.getElementById('date');
+const done=document.getElementById('done');
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+date.value=today.startsWith('2027-')?today:'2027-01-01';
+function update(){
+const sunday=new Date(date.value+'T12:00:00+09:00').toLocaleDateString('en-US',{weekday:'long',timeZone:'Asia/Seoul'})==='Sunday';
+document.getElementById('reading').textContent=readings[date.value]||(sunday?'휴식 및 통독 보충':'통독 일정 준비 중');
+done.checked=localStorage.getItem('reading-'+date.value)==='yes';
+}
+date.addEventListener('change',update);
+done.addEventListener('change',()=>localStorage.setItem('reading-'+date.value,done.checked?'yes':'no'));
+update();
+</script>
+</body>
+</html>
