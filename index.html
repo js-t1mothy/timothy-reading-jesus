@@ -2,22 +2,29 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>말씀으로, 함께</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>말씀으로, 함께 | 디모데공동체</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f6f5ef;color:#35483b;font-family:sans-serif;line-height:1.7}
-main{max-width:680px;margin:auto;padding:20px}
-header{text-align:center;padding:45px 15px;background:linear-gradient(145deg,#e5eadc,#f5efe2);border-radius:24px}
-h1{font-family:serif;font-size:36px;font-weight:500;margin:20px 0 5px}
-small{color:#78846d}
-section{background:white;border:1px solid #e6e8df;border-radius:20px;padding:24px;margin-top:20px}
-h2{font-size:22px}
-.caption{font-size:12px;letter-spacing:2px;color:#78846d}
-button{width:100%;padding:15px;border:0;border-radius:12px;background:#61785e;color:white;font-size:16px;margin-top:10px}
-input,textarea{width:100%;padding:13px;margin:6px 0;border:1px solid #dce1d7;border-radius:10px;font:inherit;background:#fafbf8}
+body{margin:0;background:#f5f4ee;color:#34483b;font-family:system-ui,sans-serif;line-height:1.7}
+main{max-width:680px;margin:auto;padding:18px}
+header{text-align:center;padding:48px 16px;background:linear-gradient(145deg,#e1e8d9,#f4ecdf);border-radius:24px}
+h1{font-family:serif;font-size:36px;font-weight:500;margin:18px 0 6px}
+h2{font-size:22px;margin:10px 0}
+small,.caption{color:#71806b;font-size:12px;letter-spacing:1px}
+section{background:white;border:1px solid #e3e6dd;border-radius:20px;padding:22px;margin-top:18px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#60775d;color:white;font:inherit;margin-top:8px;cursor:pointer}
+button:disabled{opacity:.5}
+input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #dce1d7;border-radius:10px;font:inherit;background:#fafbf8}
 textarea{min-height:120px}
-footer{text-align:center;padding:35px;font-size:12px;color:#78846d}
+.secondary{background:#edf0e8;color:#35483b}
+.post{border-top:1px solid #e1e5dc;padding:18px 0}
+.post p{white-space:pre-wrap;overflow-wrap:anywhere}
+.delete{background:#f7e8e5;color:#a34438}
+footer{text-align:center;padding:32px 0;font-size:12px;color:#71806b}
+#status,#adminStatus{font-size:13px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -26,28 +33,35 @@ footer{text-align:center;padding:35px;font-size:12px;color:#78846d}
 <small>전성교회 디모데공동체</small>
 <h1>말씀으로, 함께</h1>
 <div style="letter-spacing:3px">READING JESUS 2027</div>
-<div style="font-size:32px;margin:20px">🌿</div>
+<div style="font-size:36px;margin:20px">🌿</div>
 <p>말씀으로 배우고,<br>삶으로 살아내는 제자공동체</p>
 </header>
+
 <section>
 <div class="caption">TODAY'S BIBLE READING</div>
 <h2>오늘의 말씀</h2>
 <input type="date" id="date" min="2027-01-01" max="2027-12-31">
 <h2 id="reading"></h2>
-<button onclick="alert('성경 본문 연결 준비 중')">오늘의 성경 읽기</button>
-<button style="background:#edf0e8;color:#35483b" onclick="alert('영상 연결 준비 중')">리딩지저스 영상 보기</button>
 <p><label><input type="checkbox" id="done" style="width:auto"> 오늘의 통독을 완료했어요!</label></p>
+<small>통독 기록은 이 기기에 저장됩니다.</small>
 </section>
+
 <section>
 <div class="caption">OUR DEVOTIONAL JOURNEY</div>
 <h2>말씀으로 만나는 우리</h2>
 <p>오늘 마음에 남은 말씀을 함께 나누어 주세요.</p>
-<input placeholder="이름 또는 별명">
-<input placeholder="목장명 (선택)">
-<textarea placeholder="오늘의 말씀, 나의 묵상..."></textarea>
-<button onclick="alert('묵상 게시판 연결 준비 중')">묵상 나누기</button>
-<small>현재 시범 제작 중입니다.</small>
+<form id="devotionForm">
+<input id="author" placeholder="이름 또는 별명" maxlength="30" required>
+<input id="group" placeholder="목장명 (선택)" maxlength="50">
+<textarea id="content" placeholder="오늘의 말씀, 나의 묵상..." maxlength="5000" required></textarea>
+<small>묵상 글은 누구나 읽을 수 있습니다. 민감한 개인정보는 작성하지 말아 주세요.</small>
+<button id="submitBtn" type="submit">묵상 나누기</button>
+</form>
+<p id="status" role="status"></p>
+<h2>함께 나눈 묵상</h2>
+<div id="posts">묵상을 불러오는 중입니다.</div>
 </section>
+
 <section>
 <div class="caption">BIBLE READING PLAN</div>
 <h2>2027년 통독 여정</h2>
@@ -57,9 +71,29 @@ footer{text-align:center;padding:35px;font-size:12px;color:#78846d}
 <p>04. 시편 150편<br>11월 12일 ~ 12월 31일</p>
 <small>매주 주일은 휴식 및 통독 보충의 날입니다.</small>
 </section>
-<footer>전성교회 디모데공동체<br>READING JESUS 2027</footer>
+
+<footer>
+전성교회 디모데공동체<br>
+READING JESUS 2027
+<button class="secondary" id="adminToggle">관리자 모드</button>
+<div id="adminPanel" hidden>
+<form id="loginForm">
+<input type="email" id="email" placeholder="관리자 이메일" required>
+<input type="password" id="password" placeholder="관리자 비밀번호" required>
+<button type="submit">관리자 로그인</button>
+</form>
+<button id="logout" hidden>로그아웃</button>
+<p id="adminStatus" role="status"></p>
+</div>
+</footer>
 </main>
+
 <script>
+const db = supabase.createClient(
+'https://umodsxphtestsyxcjddr.supabase.co',
+'sb_publishable_3RS4rjMYdPWdN7EYSP4_1g_UJSrU_wh'
+);
+const $=id=>document.getElementById(id);
 const readings={
 '2027-01-01':'창세기 1–4장',
 '2027-01-02':'창세기 5–8장',
@@ -70,18 +104,124 @@ const readings={
 '2027-01-08':'창세기 25–28장',
 '2027-01-09':'창세기 29–32장'
 };
-const date=document.getElementById('date');
-const done=document.getElementById('done');
+let isAdmin=false;
+let loadVersion=0;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
-date.value=today.startsWith('2027-')?today:'2027-01-01';
-function update(){
-const sunday=new Date(date.value+'T12:00:00+09:00').toLocaleDateString('en-US',{weekday:'long',timeZone:'Asia/Seoul'})==='Sunday';
-document.getElementById('reading').textContent=readings[date.value]||(sunday?'휴식 및 통독 보충':'통독 일정 준비 중');
-done.checked=localStorage.getItem('reading-'+date.value)==='yes';
+$('date').value=today.startsWith('2027-')?today:'2027-01-01';
+
+function updateReading(){
+const day=$('date').value;
+if(!day)return;
+const sunday=new Date(day+'T12:00:00+09:00').toLocaleDateString('en-US',{weekday:'long',timeZone:'Asia/Seoul'})==='Sunday';
+$('reading').textContent=readings[day]||(sunday?'휴식 및 통독 보충':'통독 일정 준비 중');
+$('done').checked=localStorage.getItem('reading-'+day)==='yes';
+loadPosts();
 }
-date.addEventListener('change',update);
-done.addEventListener('change',()=>localStorage.setItem('reading-'+date.value,done.checked?'yes':'no'));
-update();
+$('date').addEventListener('change',updateReading);
+$('done').addEventListener('change',()=>{
+localStorage.setItem('reading-'+$('date').value,$('done').checked?'yes':'no');
+});
+
+async function loadPosts(){
+const version=++loadVersion;
+const day=$('date').value;
+$('posts').textContent='묵상을 불러오는 중입니다.';
+const {data,error}=await db.from('devotions').select('*').eq('reading_date',day).order('created_at',{ascending:false});
+if(version!==loadVersion)return;
+$('posts').replaceChildren();
+if(error){
+$('posts').textContent='묵상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+return;
+}
+if(!data.length){
+$('posts').textContent='아직 등록된 묵상이 없어요. 첫 묵상을 남겨 주세요.';
+return;
+}
+for(const post of data){
+const box=document.createElement('div');
+box.className='post';
+const name=document.createElement('strong');
+name.textContent=post.author+(post.group_name?' · '+post.group_name:'');
+const time=document.createElement('small');
+time.textContent=new Date(post.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+const text=document.createElement('p');
+text.textContent=post.content;
+box.append(name,document.createElement('br'),time,text);
+if(isAdmin){
+const btn=document.createElement('button');
+btn.className='delete';
+btn.textContent='게시글 삭제';
+btn.onclick=async()=>{
+if(!confirm('이 묵상 글을 삭제하시겠습니까?'))return;
+const {data,error}=await db.from('devotions').delete().eq('id',post.id).select('id');
+if(error||!data.length){alert('삭제하지 못했습니다. 관리자 권한을 확인해 주세요.');return;}
+loadPosts();
+};
+box.append(btn);
+}
+$('posts').append(box);
+}
+}
+
+$('devotionForm').onsubmit=async e=>{
+e.preventDefault();
+const author=$('author').value.trim();
+const content=$('content').value.trim();
+if(!author||!content||!$('date').value)return;
+$('submitBtn').disabled=true;
+$('status').textContent='저장 중입니다.';
+try{
+const {error}=await db.from('devotions').insert({
+author,
+group_name:$('group').value.trim(),
+reading_date:$('date').value,
+content
+});
+if(error)throw error;
+$('content').value='';
+$('status').textContent='묵상을 나누어 주셔서 감사합니다.';
+await loadPosts();
+}catch(error){
+$('status').textContent='저장하지 못했습니다. 다시 시도해 주세요.';
+}finally{
+$('submitBtn').disabled=false;
+}
+};
+
+$('adminToggle').onclick=()=>{
+$('adminPanel').hidden=!$('adminPanel').hidden;
+};
+
+$('loginForm').onsubmit=async e=>{
+e.preventDefault();
+const {data,error}=await db.auth.signInWithPassword({
+email:$('email').value,
+password:$('password').value
+});
+$('password').value='';
+if(error){
+$('adminStatus').textContent='로그인 정보를 확인해 주세요.';
+return;
+}
+if(data.user.app_metadata.role!=='admin'){
+await db.auth.signOut();
+$('adminStatus').textContent='관리자 권한이 없습니다.';
+}
+};
+
+$('logout').onclick=async()=>{
+await db.auth.signOut();
+};
+
+db.auth.onAuthStateChange((event,session)=>{
+isAdmin=session?.user?.app_metadata?.role==='admin';
+$('loginForm').hidden=isAdmin;
+$('logout').hidden=!isAdmin;
+$('adminStatus').textContent=isAdmin?'관리자로 로그인했습니다.':'';
+setTimeout(loadPosts,0);
+});
+
+updateReading();
 </script>
 </body>
 </html>
