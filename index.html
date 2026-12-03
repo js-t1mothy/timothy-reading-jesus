@@ -39,7 +39,7 @@ footer{text-align:center;padding:32px 0;font-size:12px;color:#71806b}
 .verse-card canvas{display:block;width:100%;height:auto;border-radius:18px;background:#f3efe6}
 .verse-card-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .verse-card-links a,.verse-card-links button{width:auto;margin:0;min-height:44px;padding:8px 12px;font:inherit;font-size:14px;color:#35483b}
-.verse-card-links button{background:#edf0e8}
+.verse-card-links button,.verse-card-links a[download]{background:#edf0e8;border-radius:10px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,7 +62,7 @@ footer{text-align:center;padding:32px 0;font-size:12px;color:#71806b}
 <canvas id="verseCardImage" width="1080" height="1080" role="img"></canvas>
 <div class="verse-card-links">
 <a id="verseCardReference" target="_blank" rel="noopener noreferrer"></a>
-<button type="button" id="saveVerseCard">이미지 저장</button>
+<a id="saveVerseCard" download>이미지 저장</a>
 <button type="button" id="shareVerseCard" hidden>이미지 공유</button>
 </div>
 <p id="verseCardStatus" role="status" hidden></p>
@@ -828,7 +828,7 @@ const overviewYoutube = {
   "https://www.wtskorea.org/video/reading-6-7": "https://www.youtube.com/watch?v=7hQSOYCETPE"
 };
 
-function appendVideoPlayers(container, title, links){
+function appendVideoPlayers(container, title, links, initiallyOpen=false){
 if(!links.length)return;
 const group=document.createElement('div');
 const heading=document.createElement('h3');
@@ -839,6 +839,7 @@ const watch=overviewYoutube[source]||source;
 const videoId=new URL(watch).searchParams.get('v');
 const card=document.createElement('details');
 card.className='reading-player';
+card.open=initiallyOpen;
 const summary=document.createElement('summary');
 summary.textContent=label;
 const fallback=document.createElement('div');
@@ -978,6 +979,9 @@ if(!verses)return;
 const selection=getVerseSelection(day,verses);
 const [reference,text,chapterUrl]=verses[selection.verse];
 drawVerseCard(reference,text,selection.design);
+const download=$('saveVerseCard');
+download.download='reading-jesus-'+day+'.png';
+download.href=$('verseCardImage').toDataURL('image/png');
 const link=$('verseCardReference');
 const url=new URL(chapterUrl);
 url.searchParams.set('sec',reference.split(':').at(-1));
@@ -985,14 +989,6 @@ link.href=url.href;
 link.textContent=reference+' · 개역개정';
 }
 
-function saveVerseCard(){
-const link=document.createElement('a');
-link.download='reading-jesus-'+currentVerseCardDate+'.png';
-link.href=$('verseCardImage').toDataURL('image/png');
-link.click();
-}
-
-$('saveVerseCard').addEventListener('click',saveVerseCard);
 if(navigator.canShare&&navigator.share){
 const sample=new File([''],'verse.png',{type:'image/png'});
 if(navigator.canShare({files:[sample]}))$('shareVerseCard').hidden=false;
@@ -1023,7 +1019,7 @@ container.replaceChildren();
 container.hidden=!reading;
 if(!reading)return;
 appendReadingLinks(container,'성경 읽기 · 개역개정',reading.chapters);
-if(reading.audio)appendVideoPlayers(container,'오디오 성경', [['오늘 분량 듣기',reading.audio]]);
+if(reading.audio)appendVideoPlayers(container,'오디오 성경', [['오늘 분량 듣기',reading.audio]],true);
 if(reading.audioPending){
 const note=document.createElement('p');
 note.textContent='오늘 분량의 오디오 링크를 확인 중입니다.';
