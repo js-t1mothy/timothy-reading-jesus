@@ -36,7 +36,10 @@ footer{text-align:center;padding:32px 0;font-size:12px;color:#71806b}
 .reading-resources p{margin:0;font-size:14px}
 
 .verse-card{margin:14px 0 18px}
-.verse-card canvas{display:block;width:100%;height:auto;border-radius:18px;background:#f3efe6}
+.verse-card canvas{touch-action:pan-y;display:block;width:100%;height:auto;border-radius:18px;background:#f3efe6}
+.verse-card-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:10px}
+.verse-card-nav button{margin:0;min-height:44px;background:#f2eee6;color:#3d4c40;font-size:14px}
+.verse-card-nav output{font-size:13px;color:#526153;min-width:54px;text-align:center}
 .verse-card-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .verse-card-links a,.verse-card-links button{width:auto;margin:0;min-height:44px;padding:8px 12px;font:inherit;font-size:14px;color:#35483b}
 .verse-card-links button,.verse-card-links a[download]{background:#edf0e8;border-radius:10px}
@@ -59,11 +62,16 @@ footer{text-align:center;padding:32px 0;font-size:12px;color:#71806b}
 <input type="date" id="date" aria-label="통독 날짜" min="2027-01-01" max="2027-12-31">
 <h2 id="reading" aria-live="polite"></h2>
 <aside id="verseCard" class="verse-card" aria-label="오늘의 한 구절" hidden>
-<canvas id="verseCardImage" width="1080" height="1080" role="img"></canvas>
+<canvas id="verseCardImage" width="1080" height="1080" role="img" tabindex="0"></canvas>
+<div class="verse-card-nav" aria-label="말씀 넘기기">
+<button type="button" id="previousVerse">‹ 이전</button>
+<output id="versePosition" aria-live="polite"></output>
+<button type="button" id="nextVerse">다음 ›</button>
+</div>
 <div class="verse-card-links">
 <a id="verseCardReference" target="_blank" rel="noopener noreferrer"></a>
 <a id="saveVerseCard" download>이미지 저장</a>
-<button type="button" id="shareVerseCard" hidden>이미지 공유</button>
+<button type="button" id="shareVerseCard">이미지 공유</button>
 </div>
 <p id="verseCardStatus" role="status" hidden></p>
 </aside>
@@ -933,11 +941,20 @@ ctx.globalAlpha=.35;
 ctx.lineWidth=2;
 ctx.strokeRect(46,46,988,988);
 ctx.save();
-ctx.translate(design%2?950:130,design%3?900:170);
-ctx.rotate(design*Math.PI/7);
-for(let i=0;i<4;i++){
+ctx.translate(design%2?880:200,755);
+ctx.rotate(design%2?.32:-.32);
+ctx.lineWidth=3;
 ctx.beginPath();
-ctx.ellipse(0,0,85+i*22,154+i*24,0,0,Math.PI*2);
+ctx.moveTo(-14,95);
+ctx.quadraticCurveTo(25,12,-8,-89);
+ctx.stroke();
+for(let i=0;i<5;i++){
+const direction=i%2?1:-1;
+const y=58-i*29;
+ctx.beginPath();
+ctx.moveTo(4,y);
+ctx.quadraticCurveTo(33*direction,y-34,64*direction,y-30);
+ctx.quadraticCurveTo(48*direction,y+2,4,y);
 ctx.stroke();
 }
 ctx.restore();
@@ -946,8 +963,8 @@ ctx.textBaseline='middle';
 ctx.textAlign='center';
 ctx.fillStyle=palette.accent;
 ctx.font='600 27px system-ui, sans-serif';
-ctx.fillText('오늘의 한 구절',540,177);
-ctx.fillRect(510,224,60,2);
+ctx.fillText('오늘의 한 구절',540,164);
+ctx.fillRect(516,210,48,2);
 
 let size=65;
 let lines;
@@ -978,6 +995,7 @@ currentVerseCardDate=verses?day:null;
 if(!verses)return;
 const selection=getVerseSelection(day,verses);
 const [reference,text,chapterUrl]=verses[selection.verse];
+$('versePosition').textContent=(selection.verse+1)+' / '+verses.length;
 drawVerseCard(reference,text,selection.design);
 const download=$('saveVerseCard');
 download.download='reading-jesus-'+day+'.png';
@@ -989,23 +1007,61 @@ link.href=url.href;
 link.textContent=reference+' · 개역개정';
 }
 
-if(navigator.canShare&&navigator.share){
-const sample=new File([''],'verse.png',{type:'image/png'});
-if(navigator.canShare({files:[sample]}))$('shareVerseCard').hidden=false;
+function turnVerse(direction){
+const day=currentVerseCardDate;
+if(!day)return;
+const verses=verseCards[day];
+const selection=getVerseSelection(day,verses);
+selection.verse=(selection.verse+direction+verses.length)%verses.length;
+renderVerseCard(day);
+const canvas=$('verseCardImage');
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+canvas.animate([{opacity:.55},{opacity:1}],{duration:240,easing:'ease-out'});
 }
+
+$('previousVerse').addEventListener('click',()=>turnVerse(-1));
+$('nextVerse').addEventListener('click',()=>turnVerse(1));
+$('verseCard').addEventListener('keydown',event=>{
+if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+event.preventDefault();
+turnVerse(event.key==='ArrowLeft'?-1:1);
+});
+const verseSurface=$('verseCardImage');
+let verseSwipe;
+verseSurface.addEventListener('pointerdown',event=>{
+if(!event.isPrimary||event.button!==0)return;
+verseSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+verseSurface.setPointerCapture(event.pointerId);
+});
+verseSurface.addEventListener('pointercancel',()=>{verseSwipe=null;});
+verseSurface.addEventListener('pointerup',event=>{
+if(verseSwipe?.id!==event.pointerId)return;
+const dx=event.clientX-verseSwipe.x;
+const dy=event.clientY-verseSwipe.y;
+verseSwipe=null;
+if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.35)turnVerse(dx<0?1:-1);
+});
+
 $('shareVerseCard').addEventListener('click',async()=>{
+const download=$('saveVerseCard');
+const status=$('verseCardStatus');
+status.hidden=true;
 try {
-const image=$('verseCardImage').toDataURL('image/png').split(',')[1];
-const pixels=Uint8Array.from(atob(image),character=>character.charCodeAt(0));
-const file=new File([pixels],
-'reading-jesus-'+currentVerseCardDate+'.png',{type:'image/png'});
+if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+const image=download.href.split(',')[1];
+const bytes=Uint8Array.from(atob(image),character=>character.charCodeAt(0));
+const file=new File([bytes],download.download,{type:'image/png'});
+if(navigator.canShare({files:[file]})){
 await navigator.share({files:[file]});
+return;
+}
+}
 } catch(error) {
 if(error.name==='AbortError')return;
-const status=$('verseCardStatus');
-status.textContent='이미지 저장을 누른 뒤 공유해 주세요.';
-status.hidden=false;
 }
+download.click();
+status.textContent='저장된 PNG를 카톡이나 SNS에서 공유해 주세요. 저장 창이 열리지 않으면 이미지 저장을 눌러 주세요.';
+status.hidden=false;
 });
 window.addEventListener('pageshow',event=>{
 if(!event.persisted)return;
