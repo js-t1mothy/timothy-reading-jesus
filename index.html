@@ -1074,7 +1074,7 @@ const container=$('readingResources');
 container.replaceChildren();
 container.hidden=!reading;
 if(!reading)return;
-appendReadingLinks(container,'성경 읽기 · 개역개정',reading.chapters);
+appendReadingLinks(container,'성경 읽기 · 개역개정',reading.chapters.slice(0,1).map(([chapter,url])=>[chapter+'부터 읽기',url]));
 if(reading.audio)appendVideoPlayers(container,'오디오 성경', [['오늘 분량 듣기',reading.audio]],true);
 if(reading.audioPending){
 const note=document.createElement('p');
