@@ -48,15 +48,17 @@ function show(indexToShow) {
   chooser.selectedIndex = index;
   get('range').textContent = row.range;
   get('title').textContent = row.title;
-  get('summary').textContent = row.summary || row.date;
+  get('summary').textContent = row.summary || row.date || '';
   get('reference').textContent = row.verse.ref + ' · 개역개정';
   get('reference').href = row.verse.url;
   get('verse').textContent = row.verse.text;
   const panels = get('panels');
   panels.replaceChildren();
   if (kids) {
-    get('art').src = get('art-' + row.week).textContent;
-    get('art').alt = row.week === 1 ? '해가 비치는 창조의 동산' : '별빛 아래에서 꿈꾸는 야곱';
+    const art = row.art || row.week;
+    const descriptions = ['해가 비치는 창조의 동산', '별빛 아래에서 꿈꾸는 야곱', '바다를 건너는 이스라엘 백성', '요단강과 언덕', '해질녘 들판의 목자', '언덕에서 바라본 예루살렘', '어린이들과 함께하시는 예수님', '새벽 바다를 지나가는 배'];
+    get('art').src = get('art-' + art).textContent;
+    get('art').alt = descriptions[art - 1];
     addPanel(panels, '성경 이야기', row.story);
     addPanel(panels, '말씀 속에서 만나는 예수님', row.gospel);
     const questions = addPanel(panels, '함께 생각해요', '');
